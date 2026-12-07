@@ -23,7 +23,7 @@ if (ips.length < 5 || ips.length > 6 || invalidos.length > 0) {
 
 let rede: { maquinas: Record<string, string> };
 try {
-  rede = JSON.parse(fs.readFileSync(ARQUIVO, "utf8").replace(/^﻿/, ""));
+  rede = JSON.parse(fs.readFileSync(ARQUIVO, "utf8").replace(/^\uFEFF/, ""));
 } catch (erro) {
   console.error(`Nao consegui ler o ${ARQUIVO}: ${(erro as Error).message}`);
   console.error("Restaure o original com:  git checkout -- rede.json  e rode este comando de novo.");
