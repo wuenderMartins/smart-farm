@@ -57,7 +57,10 @@ Abra o dashboard em http://127.0.0.1:8080. Digite `G1-T01 seca` no terminal: em 
 | PC 2 | `npm start -- m2` | gateway G1 |
 | PC 3 | `npm start -- m3` | talhões do G2 |
 | PC 4 | `npm start -- m4` | gateway G2 |
-| PC 5 | `npm start -- m5 m6 m7` | Serviço de Média, FOG, Anomalias, Atuadores, Intermediário e Nuvem |
+| PC 5, terminal 1 | `npm start -- m5 m6` | Serviço de Média, FOG, Anomalias, Atuadores e Intermediário |
+| PC 5, terminal 2 | `npm start -- m7` | Nuvem: Ingestão, API e Dashboard |
+
+A nuvem fica num terminal separado para dar para derrubá-la (Ctrl+C) na demonstração sem parar a FOG. Se preferir um terminal só: `npm start -- m5 m6 m7`.
 
 Antes, em cada PC: `npm install`, depois `npm run ip` para anotar o IP. Em seguida cole em todos os PCs o mesmo comando com os IPs, na ordem PC 1 → PC 5:
 
