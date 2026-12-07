@@ -1,0 +1,27 @@
+{
+  "name": "smart-farm-parte-03",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Smart Farm parte 03: Edge, Fog e Cloud com atuadores, intermediario MQTT, persistencia, API e dashboard",
+  "scripts": {
+    "start": "tsx src/iniciar.ts",
+    "talhao": "tsx src/talhao.ts",
+    "gateway": "tsx src/gateway.ts",
+    "servico-media": "tsx src/servico-media.ts",
+    "servico-anomalias": "tsx src/servico-anomalias.ts",
+    "fog": "tsx src/fog.ts",
+    "verificar": "tsx src/verificar.ts",
+    "ip": "tsx src/ip.ts",
+    "configurar": "tsx src/configurar.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.6",
+    "@grpc/proto-loader": "^0.8.1"
+  }
+}
