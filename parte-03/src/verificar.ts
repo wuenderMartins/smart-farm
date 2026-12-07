@@ -1,6 +1,7 @@
 import * as net from "node:net";
 import {
   ARQUIVO_REDE,
+  ATUADORES,
   Endereco,
   GATEWAYS,
   SERVICO_ANOMALIAS,
@@ -24,6 +25,7 @@ const ALVOS: Alvo[] = [
   ...GATEWAYS.map((g) => ({ nome: `${g.id} (para a FOG)`, maquina: g.maquina, host: g.host, porta: g.porta })),
   { nome: "Servico de Media", ...SERVICO_MEDIA },
   { nome: "Servico de Anomalias", ...SERVICO_ANOMALIAS },
+  { nome: "Atuadores", ...ATUADORES },
 ];
 
 // Devolve null quando conecta, ou o motivo da falha.

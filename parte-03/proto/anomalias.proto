@@ -24,13 +24,14 @@ message PedidoAnalise {
   repeated MediaTalhao talhoes = 2;
 }
 
+// O atuador (irrigacao, nebulizacao, sombreamento) fica ligado enquanto o
+// alerta durar.
 message Alerta {
   string gateway = 1;
   string talhao = 2;
   string codigo = 3;
   string descricao = 4;
-  string acao = 5;
-  string acao_ao_normalizar = 6;
+  string atuador = 5;
 }
 
 message Diagnostico {

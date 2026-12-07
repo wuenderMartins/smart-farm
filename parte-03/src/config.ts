@@ -33,6 +33,7 @@ interface RedeJson {
   servicoMedia: { maquina: string; porta: number };
   servicoAnomalias: { maquina: string; porta: number };
   fog: { maquina: string };
+  atuadores: { maquina: string; porta: number };
 }
 
 export const ARQUIVO_REDE = path.join(__dirname, "..", "rede.json");
@@ -58,7 +59,7 @@ function lerRede(): RedeJson {
     return erroNaRede(`${mensagem}${trecho}\n  Confira as aspas e as virgulas perto dessa linha.`);
   }
 
-  for (const secao of ["maquinas", "talhoes", "gateways", "servicoMedia", "servicoAnomalias", "fog"]) {
+  for (const secao of ["maquinas", "talhoes", "gateways", "servicoMedia", "servicoAnomalias", "fog", "atuadores"]) {
     if (!(secao in rede)) erroNaRede(`falta a secao "${secao}"`);
   }
   return rede;
@@ -117,6 +118,13 @@ export const SERVICO_ANOMALIAS: ServicoInfo = {
 
 // A FOG so faz pedidos, entao nao tem porta.
 export const FOG = { maquina: rede.fog.maquina, host: ipDa(rede.fog.maquina, "fog") };
+
+// Atuadores (irrigacao, nebulizacao, sombreamento): servidor socket que o
+// Servico de Anomalias aciona.
+export const ATUADORES: ServicoInfo = {
+  ...rede.atuadores,
+  host: ipDa(rede.atuadores.maquina, "atuadores"),
+};
 
 /**
  * Endereco em que um servidor escuta. Com IP de loopback (127.x, teste

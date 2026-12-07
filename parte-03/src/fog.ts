@@ -32,7 +32,7 @@ function dispararGatilhos(situacao: Situacao, alertas: Alerta[]): void {
   for (const alerta of alertas) {
     if (ativos.has(chave(alerta))) continue;
     ativos.set(chave(alerta), alerta);
-    log(`>>> GATILHO ${alerta.talhao}: ${alerta.descricao} -> ${alerta.acao}`);
+    log(`>>> GATILHO ${alerta.talhao}: ${alerta.descricao} -> ligar ${alerta.atuador}`);
   }
 
   // So normaliza alerta de talhao que foi analisado agora. Talhao que nao
@@ -42,7 +42,7 @@ function dispararGatilhos(situacao: Situacao, alertas: Alerta[]): void {
   for (const [id, alerta] of ativos) {
     if (!analisados.has(alerta.talhao) || encontrados.has(id)) continue;
     ativos.delete(id);
-    log(`<<< NORMALIZADO ${alerta.talhao}: ${alerta.codigo} -> ${alerta.acaoAoNormalizar}`);
+    log(`<<< NORMALIZADO ${alerta.talhao}: ${alerta.codigo} -> desligar ${alerta.atuador}`);
   }
 }
 

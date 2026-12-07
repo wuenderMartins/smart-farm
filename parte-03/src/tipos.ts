@@ -45,15 +45,14 @@ export interface PedidoAnalise {
   talhoes: MediaTalhao[];
 }
 
-// Uma anomalia encontrada em um talhao, com o gatilho a disparar quando
-// ela aparece (acao) e quando ela some (acaoAoNormalizar).
+// Uma anomalia encontrada em um talhao, com o atuador que deve ficar
+// ligado enquanto ela durar.
 export interface Alerta {
   gateway: string;
   talhao: string;
   codigo: string;
   descricao: string;
-  acao: string;
-  acaoAoNormalizar: string;
+  atuador: string;
 }
 
 // Resposta do rpc Analisar.
@@ -68,4 +67,6 @@ export type Mensagem =
   | { tipo: "LEITURA"; leitura: Leitura }
   | { tipo: "PEDIR_SITUACAO" }
   | { tipo: "SITUACAO"; situacao: Situacao | null }
+  | { tipo: "ACIONAR"; talhao: string; ligados: string[] }
+  | { tipo: "OK" }
   | { tipo: "ERRO"; motivo: string };

@@ -1,7 +1,15 @@
 import { ChildProcess, fork } from "node:child_process";
 import * as path from "node:path";
 import * as readline from "node:readline";
-import { FOG, GATEWAYS, MAQUINAS, SERVICO_ANOMALIAS, SERVICO_MEDIA, TALHOES } from "./config";
+import {
+  ATUADORES,
+  FOG,
+  GATEWAYS,
+  MAQUINAS,
+  SERVICO_ANOMALIAS,
+  SERVICO_MEDIA,
+  TALHOES,
+} from "./config";
 import { CENARIOS } from "./sensores";
 import { ipsDestaMaquina } from "./util";
 
@@ -13,8 +21,9 @@ interface Componente {
 }
 
 // Todos os componentes do rede.json, na ordem em que convem subir:
-// servicos, talhoes, gateways e por ultimo a FOG.
+// atuadores e servicos, talhoes, gateways e por ultimo a FOG.
 const COMPONENTES: Componente[] = [
+  { nome: "Atuadores", arquivo: "atuadores.ts", args: [], maquina: ATUADORES.maquina },
   { nome: "Servico de Media", arquivo: "servico-media.ts", args: [], maquina: SERVICO_MEDIA.maquina },
   {
     nome: "Servico de Anomalias",

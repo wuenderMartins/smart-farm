@@ -5,53 +5,16 @@ interface Regra {
   medida: keyof Medidas;
   comparacao: "abaixo de" | "acima de";
   limite: number;
-  acao: string;
-  acaoAoNormalizar: string;
+  atuador: string; // fica ligado enquanto o alerta durar
 }
 
-// Gatilhos para anomalias. O primeiro e o exemplo do diagrama (umidade
-// baixa -> ligar irrigacao); para criar outro basta acrescentar uma linha.
+// Gatilhos para anomalias. Cada regra liga um atuador enquanto o alerta
+// durar; a primeira e o exemplo do diagrama (umidade baixa -> irrigacao).
+// Para criar outro gatilho basta acrescentar uma linha.
 export const REGRAS: Regra[] = [
-  {
-    codigo: "UMIDADE_BAIXA",
-    medida: "umidade",
-    comparacao: "abaixo de",
-    limite: 30,
-    acao: "Ligar irrigacao",
-    acaoAoNormalizar: "Desligar irrigacao",
-  },
-  {
-    codigo: "UMIDADE_ALTA",
-    medida: "umidade",
-    comparacao: "acima de",
-    limite: 85,
-    acao: "Suspender irrigacao (risco de fungos)",
-    acaoAoNormalizar: "Liberar irrigacao",
-  },
-  {
-    codigo: "TEMPERATURA_ALTA",
-    medida: "temperatura",
-    comparacao: "acima de",
-    limite: 35,
-    acao: "Ligar nebulizacao",
-    acaoAoNormalizar: "Desligar nebulizacao",
-  },
-  {
-    codigo: "RISCO_DE_GEADA",
-    medida: "temperatura",
-    comparacao: "abaixo de",
-    limite: 5,
-    acao: "Avisar o produtor: risco de geada",
-    acaoAoNormalizar: "Encerrar aviso de geada",
-  },
-  {
-    codigo: "IS_ALTA",
-    medida: "irradiacaoSolar",
-    comparacao: "acima de",
-    limite: 1000,
-    acao: "Fechar tela de sombreamento",
-    acaoAoNormalizar: "Abrir tela de sombreamento",
-  },
+  { codigo: "UMIDADE_BAIXA", medida: "umidade", comparacao: "abaixo de", limite: 30, atuador: "irrigacao" },
+  { codigo: "TEMPERATURA_ALTA", medida: "temperatura", comparacao: "acima de", limite: 35, atuador: "nebulizacao" },
+  { codigo: "IS_ALTA", medida: "irradiacaoSolar", comparacao: "acima de", limite: 1000, atuador: "sombreamento" },
 ];
 
 const NOME: Record<keyof Medidas, string> = {
@@ -82,8 +45,7 @@ export function avaliar(gateway: string, talhoes: MediaTalhao[]): Alerta[] {
         descricao:
           `${NOME[regra.medida]} ${talhao[regra.medida]}${unidade} ` +
           `${regra.comparacao} ${regra.limite}${unidade}`,
-        acao: regra.acao,
-        acaoAoNormalizar: regra.acaoAoNormalizar,
+        atuador: regra.atuador,
       };
     })
   );

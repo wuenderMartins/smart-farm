@@ -3,14 +3,12 @@ import { arredondar } from "./util";
 
 // Clima de referencia de cada cenario. Trocar o cenario com o talhao
 // rodando e o jeito de provocar (ou acabar com) uma anomalia durante a
-// demonstracao: seca dispara UMIDADE_BAIXA, chuva UMIDADE_ALTA, calor
-// TEMPERATURA_ALTA e IS_ALTA, geada RISCO_DE_GEADA.
+// demonstracao: seca dispara UMIDADE_BAIXA (liga a irrigacao) e calor
+// dispara TEMPERATURA_ALTA e IS_ALTA (liga nebulizacao e sombreamento).
 export const CENARIOS = {
   normal: { temperatura: 26, umidade: 55, irradiacaoSolar: 600 },
   seca: { temperatura: 30, umidade: 15, irradiacaoSolar: 700 },
-  chuva: { temperatura: 20, umidade: 100, irradiacaoSolar: 150 },
   calor: { temperatura: 40, umidade: 45, irradiacaoSolar: 1250 },
-  geada: { temperatura: -1, umidade: 70, irradiacaoSolar: 200 },
 } satisfies Record<string, Medidas>;
 
 export type Cenario = keyof typeof CENARIOS;
