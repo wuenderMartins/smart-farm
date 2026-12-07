@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Farm · Dashboard</title>
+<style>
+  :root { --fundo: #f3f6f1; --cartao: #fff; --texto: #1b2a1f; --suave: #5b6a60; --linha: #dbe3d7; --verde: #2b7349; --alerta: #b3261e; --alerta-fundo: #fdecea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header { background: var(--verde); color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header p { margin: 2px 0 0; opacity: .85; font-size: .85rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; }
+  h2 { margin: 0 0 8px; font-size: 1rem; }
+  .talhoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  @media (max-width: 480px) { .talhoes { grid-template-columns: 1fr; } }
+  .talhao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; }
+  .talhao.alerta { border-color: var(--alerta); background: var(--alerta-fundo); }
+  .talhao h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; }
+  .talhao h3 span { color: var(--suave); font-weight: 400; font-size: .8rem; }
+  .medidas { margin: 8px 0; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+  .atuador { display: inline-block; margin: 2px 4px 0 0; padding: 1px 8px; border-radius: 99px; font-size: .78rem; background: var(--alerta); color: #fff; }
+  .ok { color: var(--verde); font-size: .85rem; }
+  table { width: 100%; border-collapse: collapse; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; font-size: .88rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--linha); }
+  th { color: var(--suave); font-weight: 600; }
+  .tabela { overflow-x: auto; }
+  .vazio { color: var(--suave); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Farm</h1>
+  <p id="estado">carregando…</p>
+</header>
+<main>
+  <section>
+    <h2>Talhões (média móvel)</h2>
+    <div class="talhoes" id="talhoes"><p class="vazio">Aguardando os primeiros dados da FOG…</p></div>
+  </section>
+  <section>
+    <h2>Últimos alertas</h2>
+    <div class="tabela">
+      <table>
+        <thead><tr><th>Hora</th><th>Talhão</th><th>Alerta</th><th>Situação</th><th>Atuador</th></tr></thead>
+        <tbody id="historico"><tr><td colspan="5" class="vazio">Nenhum alerta até agora.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+  // O dashboard so conversa com a API da nuvem: pede os dados a cada 3 s.
+  function hora(iso) { return new Date(iso).toLocaleTimeString("pt-BR"); }
+  const LIGADO = { irrigacao: "irrigação ligada", nebulizacao: "nebulização ligada", sombreamento: "sombreamento ligado" };
+
+  async function atualizar() {
+    try {
+      const [talhoes, alertas] = await Promise.all([
+        fetch("/api/talhoes").then((r) => r.json()),
+        fetch("/api/alertas").then((r) => r.json()),
+      ]);
+
+      document.getElementById("talhoes").innerHTML = talhoes.length === 0
+        ? '<p class="vazio">Aguardando os primeiros dados da FOG…</p>'
+        : talhoes.map((t) => {
+            const ligados = alertas.ativos.filter((a) => a.talhao === t.talhao);
+            return `<div class="talhao ${ligados.length ? "alerta" : ""}">
+              <h3>${t.talhao} <span>${t.gateway}</span></h3>
+              <div class="medidas">
+                <div>Temperatura: <b>${t.temperatura} °C</b></div>
+                <div>Umidade: <b>${t.umidade} %</b></div>
+                <div>IS: <b>${t.irradiacaoSolar} W/m²</b></div>
+              </div>
+              ${ligados.length
+                ? ligados.map((a) => `<span class="atuador">${LIGADO[a.atuador] ?? a.atuador + " ligado"}</span>`).join("")
+                : '<span class="ok">tudo normal</span>'}
+            </div>`;
+          }).join("");
+
+      document.getElementById("historico").innerHTML = alertas.historico.length === 0
+        ? '<tr><td colspan="5" class="vazio">Nenhum alerta até agora.</td></tr>'
+        : alertas.historico.map((a) => `<tr>
+            <td>${hora(a.horario)}</td><td>${a.talhao}</td><td>${a.descricao}</td>
+            <td>${a.situacao}</td><td>${a.atuador}</td></tr>`).join("");
+
+      document.getElementById("estado").textContent =
+        `${alertas.ativos.length} alerta(s) ativo(s) · atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
+    } catch {
+      document.getElementById("estado").textContent = "Sem resposta da API da nuvem. Tentando de novo…";
+    }
+  }
+
+  atualizar();
+  setInterval(atualizar, 3000);
+</script>
+</body>
+</html>

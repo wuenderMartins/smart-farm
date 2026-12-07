@@ -1,10 +1,34 @@
+import { connect } from "mqtt";
 import { analisar } from "./cliente-anomalias";
-import { GATEWAYS, GatewayInfo, INTERVALO_FOG_MS, SERVICO_ANOMALIAS } from "./config";
+import {
+  GATEWAYS,
+  GatewayInfo,
+  INTERMEDIARIO,
+  INTERVALO_FOG_MS,
+  SERVICO_ANOMALIAS,
+  TOPICO_ALERTAS,
+  TOPICO_MEDIAS,
+} from "./config";
 import { pedir } from "./socket";
-import { Alerta, Situacao } from "./tipos";
+import { Alerta, EventoAlerta, EventoMedias, Situacao } from "./tipos";
 import { criarLog, esperar, formatarMedidas } from "./util";
 
 const log = criarLog("FOG");
+
+// A FOG publica no Intermediario (MQTT) tudo o que a nuvem precisa saber.
+// Se o Intermediario estiver fora do ar, a FOG continua trabalhando: o
+// cliente MQTT guarda as mensagens numa fila e envia quando reconectar.
+const intermediario = connect(`mqtt://${INTERMEDIARIO.host}:${INTERMEDIARIO.porta}`, {
+  clientId: "fog",
+  reconnectPeriod: 2000,
+});
+intermediario.on("connect", () => log("conectada ao intermediario"));
+intermediario.on("offline", () => log("intermediario fora do ar, eventos ficam na fila"));
+intermediario.on("error", (erro) => log(`erro no intermediario: ${erro.message}`));
+
+function publicar(topico: string, evento: EventoMedias | EventoAlerta): void {
+  intermediario.publish(topico, JSON.stringify(evento), { qos: 1 });
+}
 
 // Alertas ativos, pela chave "talhao codigo". O gatilho so dispara quando
 // um alerta aparece ou some, e nao a cada ciclo enquanto ele continua.
@@ -33,6 +57,7 @@ function dispararGatilhos(situacao: Situacao, alertas: Alerta[]): void {
     if (ativos.has(chave(alerta))) continue;
     ativos.set(chave(alerta), alerta);
     log(`>>> GATILHO ${alerta.talhao}: ${alerta.descricao} -> ligar ${alerta.atuador}`);
+    publicar(TOPICO_ALERTAS, { ...alerta, horario: new Date().toISOString(), situacao: "ATIVO" });
   }
 
   // So normaliza alerta de talhao que foi analisado agora. Talhao que nao
@@ -43,6 +68,7 @@ function dispararGatilhos(situacao: Situacao, alertas: Alerta[]): void {
     if (!analisados.has(alerta.talhao) || encontrados.has(id)) continue;
     ativos.delete(id);
     log(`<<< NORMALIZADO ${alerta.talhao}: ${alerta.codigo} -> desligar ${alerta.atuador}`);
+    publicar(TOPICO_ALERTAS, { ...alerta, horario: new Date().toISOString(), situacao: "NORMALIZADO" });
   }
 }
 
@@ -56,6 +82,11 @@ async function ciclo(): Promise<void> {
       ? ` | sem resposta: ${situacao.semResposta.join(", ")}`
       : "";
     log(`${situacao.gateway}: ${formatarMedidas(situacao.media)}${fora}`);
+    publicar(TOPICO_MEDIAS, {
+      gateway: situacao.gateway,
+      horario: situacao.atualizadaEm,
+      talhoes: situacao.media.talhoes,
+    });
 
     try {
       const diagnostico = await analisar({

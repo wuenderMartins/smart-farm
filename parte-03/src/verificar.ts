@@ -2,6 +2,8 @@ import * as net from "node:net";
 import {
   ARQUIVO_REDE,
   ATUADORES,
+  INTERMEDIARIO,
+  NUVEM,
   Endereco,
   GATEWAYS,
   SERVICO_ANOMALIAS,
@@ -26,6 +28,8 @@ const ALVOS: Alvo[] = [
   { nome: "Servico de Media", ...SERVICO_MEDIA },
   { nome: "Servico de Anomalias", ...SERVICO_ANOMALIAS },
   { nome: "Atuadores", ...ATUADORES },
+  { nome: "Intermediario (MQTT)", ...INTERMEDIARIO },
+  { nome: "API e dashboard", maquina: NUVEM.maquina, host: NUVEM.host, porta: NUVEM.portaApi },
 ];
 
 // Devolve null quando conecta, ou o motivo da falha.

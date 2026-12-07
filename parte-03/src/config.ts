@@ -34,6 +34,8 @@ interface RedeJson {
   servicoAnomalias: { maquina: string; porta: number };
   fog: { maquina: string };
   atuadores: { maquina: string; porta: number };
+  intermediario: { maquina: string; porta: number };
+  nuvem: { maquina: string; portaApi: number };
 }
 
 export const ARQUIVO_REDE = path.join(__dirname, "..", "rede.json");
@@ -59,7 +61,11 @@ function lerRede(): RedeJson {
     return erroNaRede(`${mensagem}${trecho}\n  Confira as aspas e as virgulas perto dessa linha.`);
   }
 
-  for (const secao of ["maquinas", "talhoes", "gateways", "servicoMedia", "servicoAnomalias", "fog", "atuadores"]) {
+  const secoes = [
+    "maquinas", "talhoes", "gateways", "servicoMedia", "servicoAnomalias",
+    "fog", "atuadores", "intermediario", "nuvem",
+  ];
+  for (const secao of secoes) {
     if (!(secao in rede)) erroNaRede(`falta a secao "${secao}"`);
   }
   return rede;
@@ -124,6 +130,24 @@ export const FOG = { maquina: rede.fog.maquina, host: ipDa(rede.fog.maquina, "fo
 export const ATUADORES: ServicoInfo = {
   ...rede.atuadores,
   host: ipDa(rede.atuadores.maquina, "atuadores"),
+};
+
+// Intermediario: broker MQTT (publish/subscribe). A FOG publica, a Nuvem assina.
+export const INTERMEDIARIO: ServicoInfo = {
+  ...rede.intermediario,
+  host: ipDa(rede.intermediario.maquina, "intermediario"),
+};
+
+// Topicos em que a FOG publica os eventos.
+export const TOPICO_MEDIAS = "fazenda/medias";
+export const TOPICO_ALERTAS = "fazenda/alertas";
+
+// Nuvem: Ingestao de Eventos e a API (com o dashboard) rodam na mesma
+// maquina, porque as duas usam o mesmo arquivo da Persistencia.
+export const NUVEM = {
+  maquina: rede.nuvem.maquina,
+  host: ipDa(rede.nuvem.maquina, "nuvem"),
+  portaApi: rede.nuvem.portaApi,
 };
 
 /**

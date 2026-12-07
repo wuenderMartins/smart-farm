@@ -10,6 +10,10 @@
     "servico-media": "tsx src/servico-media.ts",
     "servico-anomalias": "tsx src/servico-anomalias.ts",
     "fog": "tsx src/fog.ts",
+    "atuadores": "tsx src/atuadores.ts",
+    "intermediario": "tsx src/intermediario.ts",
+    "ingestao": "tsx src/ingestao.ts",
+    "api": "tsx src/api.ts",
     "verificar": "tsx src/verificar.ts",
     "ip": "tsx src/ip.ts",
     "configurar": "tsx src/configurar.ts",
@@ -22,6 +26,8 @@
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.6",
-    "@grpc/proto-loader": "^0.8.1"
+    "@grpc/proto-loader": "^0.8.1",
+    "aedes": "^1.2.0",
+    "mqtt": "^5.17.0"
   }
 }

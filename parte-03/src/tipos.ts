@@ -60,6 +60,18 @@ export interface Diagnostico {
   alertas: Alerta[];
 }
 
+// Eventos que a FOG publica no Intermediario e que a Nuvem grava.
+export interface EventoMedias {
+  gateway: string;
+  horario: string;
+  talhoes: MediaTalhao[];
+}
+
+export interface EventoAlerta extends Alerta {
+  horario: string;
+  situacao: "ATIVO" | "NORMALIZADO";
+}
+
 // Mensagens que circulam pelos sockets. Cada uma vai como uma linha de JSON.
 // A conversa com os microsservicos nao passa por aqui: ela e feita via gRPC.
 export type Mensagem =

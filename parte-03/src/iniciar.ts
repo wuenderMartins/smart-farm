@@ -5,7 +5,9 @@ import {
   ATUADORES,
   FOG,
   GATEWAYS,
+  INTERMEDIARIO,
   MAQUINAS,
+  NUVEM,
   SERVICO_ANOMALIAS,
   SERVICO_MEDIA,
   TALHOES,
@@ -20,69 +22,72 @@ interface Componente {
   maquina: string;
 }
 
+const componente = (nome: string, arquivo: string, maquina: string, args: string[] = []) =>
+  ({ nome, arquivo, maquina, args }) satisfies Componente;
+
 // Todos os componentes do rede.json, na ordem em que convem subir:
-// atuadores e servicos, talhoes, gateways e por ultimo a FOG.
+// primeiro os servidores, depois quem pede (gateways, FOG, nuvem).
 const COMPONENTES: Componente[] = [
-  { nome: "Atuadores", arquivo: "atuadores.ts", args: [], maquina: ATUADORES.maquina },
-  { nome: "Servico de Media", arquivo: "servico-media.ts", args: [], maquina: SERVICO_MEDIA.maquina },
-  {
-    nome: "Servico de Anomalias",
-    arquivo: "servico-anomalias.ts",
-    args: [],
-    maquina: SERVICO_ANOMALIAS.maquina,
-  },
-  ...TALHOES.map((t) => ({ nome: t.id, arquivo: "talhao.ts", args: [t.id], maquina: t.maquina })),
-  ...GATEWAYS.map((g) => ({ nome: g.id, arquivo: "gateway.ts", args: [g.id], maquina: g.maquina })),
-  { nome: "FOG", arquivo: "fog.ts", args: [], maquina: FOG.maquina },
+  componente("Intermediario", "intermediario.ts", INTERMEDIARIO.maquina),
+  componente("Atuadores", "atuadores.ts", ATUADORES.maquina),
+  componente("Servico de Media", "servico-media.ts", SERVICO_MEDIA.maquina),
+  componente("Servico de Anomalias", "servico-anomalias.ts", SERVICO_ANOMALIAS.maquina),
+  ...TALHOES.map((t) => componente(t.id, "talhao.ts", t.maquina, [t.id])),
+  ...GATEWAYS.map((g) => componente(g.id, "gateway.ts", g.maquina, [g.id])),
+  componente("FOG", "fog.ts", FOG.maquina),
+  componente("Ingestao", "ingestao.ts", NUVEM.maquina),
+  componente("API", "api.ts", NUVEM.maquina),
 ];
 
-// npm start          -> sobe tudo neste computador (para testar sozinho)
-// npm start -- m3    -> sobe so o que o rede.json coloca na maquina m3
-const maquina = process.argv[2];
+// npm start               -> sobe tudo neste computador (para testar sozinho)
+// npm start -- m3         -> sobe so o que o rede.json coloca na maquina m3
+// npm start -- m5 m6 m7   -> sobe varias maquinas no mesmo computador
+const maquinas = process.argv.slice(2);
 
-if (maquina && !MAQUINAS[maquina]) {
-  console.error(`Maquina "${maquina}" nao existe no rede.json. Opcoes: ${Object.keys(MAQUINAS).join(", ")}`);
-  process.exit(1);
+for (const maquina of maquinas) {
+  if (!MAQUINAS[maquina]) {
+    console.error(`Maquina "${maquina}" nao existe no rede.json. Opcoes: ${Object.keys(MAQUINAS).join(", ")}`);
+    process.exit(1);
+  }
 }
 
-const escolhidos = COMPONENTES.filter((componente) => !maquina || componente.maquina === maquina);
+const escolhidos = COMPONENTES.filter((c) => maquinas.length === 0 || maquinas.includes(c.maquina));
 
 if (escolhidos.length === 0) {
-  console.error(`Nenhum componente esta na maquina ${maquina} no rede.json.`);
+  console.error(`Nenhum componente esta em ${maquinas.join(", ")} no rede.json.`);
   process.exit(1);
 }
 
 // Pega o erro mais comum no laboratorio: subir a maquina errada, ou o IP
 // do rede.json estar desatualizado.
-if (maquina) {
+const ips = ipsDestaMaquina();
+for (const maquina of maquinas) {
   const ip = MAQUINAS[maquina];
-  const ips = ipsDestaMaquina();
   if (!ip.startsWith("127.") && !ips.includes(ip)) {
-    console.warn(
-      `ATENCAO: no rede.json a ${maquina} e ${ip}, mas os IPs deste computador sao ${ips.join(", ")}.`
-    );
+    console.warn(`ATENCAO: no rede.json a ${maquina} e ${ip}, mas os IPs deste computador sao ${ips.join(", ")}.`);
   }
 }
 
 const processos = new Map<string, ChildProcess>();
 
-for (const componente of escolhidos) {
+for (const c of escolhidos) {
   // O teclado fica com este processo (stdin "ignore" nos filhos). O canal
   // "ipc" leva o cenario digitado ate o talhao certo.
-  const processo = fork(path.join(__dirname, componente.arquivo), componente.args, {
+  const processo = fork(path.join(__dirname, c.arquivo), c.args, {
     stdio: ["ignore", "inherit", "inherit", "ipc"],
   });
-  processos.set(componente.nome, processo);
+  processos.set(c.nome, processo);
 }
 
-const talhoesAqui = escolhidos
-  .filter((componente) => componente.arquivo === "talhao.ts")
-  .map((componente) => componente.nome);
+const talhoesAqui = escolhidos.filter((c) => c.arquivo === "talhao.ts").map((c) => c.nome);
 
-console.log(`Subindo ${maquina ? `a maquina ${maquina}` : "tudo"}: ${escolhidos.map((c) => c.nome).join(", ")}`);
+console.log(`Subindo ${maquinas.length ? maquinas.join(", ") : "tudo"}: ${escolhidos.map((c) => c.nome).join(", ")}`);
 if (talhoesAqui.length > 0) {
   console.log(`Para mudar o clima de um talhao, digite o talhao e o cenario. Ex.: ${talhoesAqui[0]} seca`);
   console.log(`Cenarios: ${Object.keys(CENARIOS).join(", ")}`);
+}
+if (escolhidos.some((c) => c.arquivo === "api.ts")) {
+  console.log(`Dashboard: http://${NUVEM.host}:${NUVEM.portaApi}`);
 }
 console.log();
 

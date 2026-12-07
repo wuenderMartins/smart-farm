@@ -23,5 +23,7 @@
   "servicoMedia": { "maquina": "m5", "porta": 4300 },
   "fog": { "maquina": "m6" },
   "servicoAnomalias": { "maquina": "m6", "porta": 4400 },
-  "atuadores": { "maquina": "m6", "porta": 4600 }
+  "atuadores": { "maquina": "m6", "porta": 4600 },
+  "intermediario": { "maquina": "m6", "porta": 1883 },
+  "nuvem": { "maquina": "m7", "portaApi": 8080 }
 }
