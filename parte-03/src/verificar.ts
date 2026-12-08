@@ -28,7 +28,7 @@ const ALVOS: Alvo[] = [
   { nome: "Servico de Media", ...SERVICO_MEDIA },
   { nome: "Servico de Anomalias", ...SERVICO_ANOMALIAS },
   { nome: "Atuadores", ...ATUADORES },
-  { nome: "Intermediario (MQTT)", ...INTERMEDIARIO },
+  { nome: "Intermediario (Kafka)", ...INTERMEDIARIO },
   { nome: "API e dashboard", maquina: NUVEM.maquina, host: NUVEM.host, porta: NUVEM.portaApi },
 ];
 
@@ -62,7 +62,7 @@ async function verificar(): Promise<void> {
     const endereco = `${alvo.host}:${alvo.porta}`;
     const situacao = falhas[i] ? "FALHOU" : "ok";
     console.log(
-      `  ${situacao.padEnd(6)}  ${alvo.nome.padEnd(20)}  ${alvo.maquina.padEnd(3)}  ${endereco.padEnd(21)}  ${falhas[i] ?? ""}`
+      `  ${situacao.padEnd(6)}  ${alvo.nome.padEnd(21)}  ${alvo.maquina.padEnd(3)}  ${endereco.padEnd(21)}  ${falhas[i] ?? ""}`
     );
   });
 

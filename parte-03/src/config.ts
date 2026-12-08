@@ -132,15 +132,16 @@ export const ATUADORES: ServicoInfo = {
   host: ipDa(rede.atuadores.maquina, "atuadores"),
 };
 
-// Intermediario: broker MQTT (publish/subscribe). A FOG publica, a Nuvem assina.
+// Intermediario: o Kafka (publish/subscribe). A FOG publica, a Nuvem assina.
 export const INTERMEDIARIO: ServicoInfo = {
   ...rede.intermediario,
   host: ipDa(rede.intermediario.maquina, "intermediario"),
 };
 
-// Topicos em que a FOG publica os eventos.
-export const TOPICO_MEDIAS = "fazenda/medias";
-export const TOPICO_ALERTAS = "fazenda/alertas";
+// Topicos do Kafka em que a FOG publica os eventos. O Kafka nao aceita
+// "/" no nome do topico, por isso o separador e o ponto.
+export const TOPICO_MEDIAS = "fazenda.medias";
+export const TOPICO_ALERTAS = "fazenda.alertas";
 
 // Nuvem: Ingestao de Eventos e a API (com o dashboard) rodam na mesma
 // maquina, porque as duas usam o mesmo arquivo da Persistencia.

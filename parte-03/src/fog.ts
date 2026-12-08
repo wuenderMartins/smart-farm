@@ -1,33 +1,54 @@
-import { connect } from "mqtt";
 import { analisar } from "./cliente-anomalias";
 import {
   GATEWAYS,
   GatewayInfo,
-  INTERMEDIARIO,
   INTERVALO_FOG_MS,
   SERVICO_ANOMALIAS,
   TOPICO_ALERTAS,
   TOPICO_MEDIAS,
 } from "./config";
+import { criarCliente } from "./kafka";
 import { pedir } from "./socket";
 import { Alerta, EventoAlerta, EventoMedias, Situacao } from "./tipos";
 import { criarLog, esperar, formatarMedidas } from "./util";
 
 const log = criarLog("FOG");
 
-// A FOG publica no Intermediario (MQTT) tudo o que a nuvem precisa saber.
-// Se o Intermediario estiver fora do ar, a FOG continua trabalhando: o
-// cliente MQTT guarda as mensagens numa fila e envia quando reconectar.
-const intermediario = connect(`mqtt://${INTERMEDIARIO.host}:${INTERMEDIARIO.porta}`, {
-  clientId: "fog",
-  reconnectPeriod: 2000,
-});
-intermediario.on("connect", () => log("conectada ao intermediario"));
-intermediario.on("offline", () => log("intermediario fora do ar, eventos ficam na fila"));
-intermediario.on("error", (erro) => log(`erro no intermediario: ${erro.message}`));
+// A FOG publica no Intermediario (Kafka) tudo o que a nuvem precisa saber.
+// Os eventos entram numa fila e saem dela so depois que o Kafka confirma
+// o recebimento. Se o Kafka estiver fora do ar, a FOG continua
+// trabalhando e a fila e enviada quando ele voltar.
+const produtor = criarCliente("fog").producer();
+const fila: { topico: string; valor: string }[] = [];
+let conectada = false;
+let enviando = false;
+
+async function enviarFila(): Promise<void> {
+  if (enviando || fila.length === 0) return;
+  enviando = true;
+  try {
+    if (!conectada) {
+      await produtor.connect();
+      conectada = true;
+      log("conectada ao intermediario (Kafka)");
+    }
+    while (fila.length > 0) {
+      const { topico, valor } = fila[0]!;
+      await produtor.send({ topic: topico, messages: [{ value: valor }] });
+      fila.shift();
+    }
+  } catch {
+    if (conectada) await produtor.disconnect().catch(() => {});
+    conectada = false;
+    log(`intermediario (Kafka) fora do ar, ${fila.length} evento(s) na fila`);
+  } finally {
+    enviando = false;
+  }
+}
 
 function publicar(topico: string, evento: EventoMedias | EventoAlerta): void {
-  intermediario.publish(topico, JSON.stringify(evento), { qos: 1 });
+  fila.push({ topico, valor: JSON.stringify(evento) });
+  void enviarFila();
 }
 
 // Alertas ativos, pela chave "talhao codigo". O gatilho so dispara quando

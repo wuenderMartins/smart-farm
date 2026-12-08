@@ -1,31 +1,23 @@
-import { connect } from "mqtt";
-import { INTERMEDIARIO, TOPICO_ALERTAS, TOPICO_MEDIAS } from "./config";
+import { TOPICO_ALERTAS } from "./config";
+import { TOPICOS, criarCliente } from "./kafka";
 import { gravarEvento } from "./persistencia";
 import { EventoAlerta, EventoMedias } from "./tipos";
-import { criarLog } from "./util";
+import { criarLog, esperar } from "./util";
 
 const log = criarLog("Ingestao");
 
 // Ingestao de Eventos (nuvem): assina os topicos da fazenda no
-// Intermediario e grava cada evento que chega na Persistencia.
+// Intermediario (Kafka) e grava cada evento que chega na Persistencia.
 //
-// "clean: false" + QoS 1: o Intermediario lembra desta assinatura. Se a
-// nuvem cair, ele guarda os eventos e entrega tudo quando ela voltar.
-const intermediario = connect(`mqtt://${INTERMEDIARIO.host}:${INTERMEDIARIO.porta}`, {
-  clientId: "ingestao-nuvem",
-  clean: false,
-  reconnectPeriod: 2000,
-});
+// O consumidor faz parte do grupo "nuvem". O Kafka guarda as mensagens e
+// lembra ate onde o grupo ja leu (offset). Se a nuvem cair, ao voltar ela
+// continua exatamente de onde parou, sem perder nenhum evento.
+const consumidor = criarCliente("ingestao").consumer({ groupId: "nuvem" });
 
-intermediario.on("connect", () => {
-  intermediario.subscribe([TOPICO_MEDIAS, TOPICO_ALERTAS], { qos: 1 });
-  log(`assinando ${TOPICO_MEDIAS} e ${TOPICO_ALERTAS}`);
-});
-
-intermediario.on("message", (topico, conteudo) => {
+function gravar(topico: string, conteudo: string): void {
   let dados: unknown;
   try {
-    dados = JSON.parse(conteudo.toString());
+    dados = JSON.parse(conteudo);
   } catch {
     log(`evento ignorado em ${topico}: nao e JSON`);
     return;
@@ -40,7 +32,25 @@ intermediario.on("message", (topico, conteudo) => {
     const medias = dados as EventoMedias;
     log(`gravado: medias de ${medias.gateway} (${medias.talhoes.length} talhoes)`);
   }
-});
+}
 
-intermediario.on("offline", () => log("intermediario fora do ar, tentando de novo..."));
-intermediario.on("error", (erro) => log(`erro no intermediario: ${erro.message}`));
+// Tenta ate o Kafka estar no ar e com os topicos criados.
+async function iniciar(): Promise<void> {
+  for (;;) {
+    try {
+      await consumidor.connect();
+      await consumidor.subscribe({ topics: TOPICOS, fromBeginning: true });
+      await consumidor.run({
+        eachMessage: async ({ topic, message }) => gravar(topic, message.value?.toString() ?? ""),
+      });
+      log(`assinando ${TOPICOS.join(" e ")}`);
+      return;
+    } catch {
+      log("intermediario (Kafka) ainda nao esta pronto, tentando de novo...");
+      await consumidor.disconnect().catch(() => {});
+      await esperar(3000);
+    }
+  }
+}
+
+iniciar();

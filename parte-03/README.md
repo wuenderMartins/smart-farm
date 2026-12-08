@@ -1,6 +1,6 @@
 # Smart Farm — Parte 03 (Edge, Fog e Cloud)
 
-A Parte 03 é a [Parte 02](../parte-02) mais o que o diagrama novo pede: **atuadores**, um **intermediário** de mensagens e a camada **Cloud** (ingestão de eventos, persistência, API e dashboard). É a versão completa: para apresentar, rode só esta pasta.
+A Parte 03 é a [Parte 02](../parte-02) mais o que o diagrama novo pede: **atuadores**, um **intermediário** de mensagens (o **Kafka**) e a camada **Cloud** (ingestão de eventos, persistência, API e dashboard). É a versão completa: para apresentar, rode só esta pasta.
 
 ## O que cada peça faz
 
@@ -9,11 +9,11 @@ A Parte 03 é a [Parte 02](../parte-02) mais o que o diagrama novo pede: **atuad
 | EDGE | 6 talhões (Temperatura, Umidade, IS) | gateway | socket: o gateway pede, o talhão responde |
 | EDGE | 2 gateways | talhões e Serviço de Média | socket e gRPC |
 | EDGE | Serviço de Média | — | gRPC: devolve a média móvel de cada talhão |
-| FOG | FOG | gateways, Serviço de Anomalias, Intermediário | socket, gRPC e MQTT (publica) |
+| FOG | FOG | gateways, Serviço de Anomalias, Intermediário | socket, gRPC e Kafka (publica) |
 | FOG | Serviço de Anomalias | Atuadores | gRPC (recebe da FOG) e socket (aciona os atuadores) |
 | Atuadores | irrigação, nebulização, sombreamento | — | socket: recebem o que deve ficar ligado |
-| FOG | Intermediário | FOG e Ingestão | MQTT, publish/subscribe |
-| CLOUD | Ingestão de Eventos | Intermediário e Persistência | MQTT (assina) e grava no arquivo |
+| FOG | Intermediário (Kafka) | FOG e Ingestão | Kafka, publish/subscribe |
+| CLOUD | Ingestão de Eventos | Intermediário e Persistência | Kafka (assina) e grava no arquivo |
 | CLOUD | Persistência | — | arquivo `dados/eventos.jsonl`, um evento por linha |
 | CLOUD | API | Persistência e Dashboard | HTTP: `/api/talhoes`, `/api/alertas` |
 | CLOUD | Dashboard Web (PC e celular) | API | página que pede os dados a cada 3 s |
@@ -24,9 +24,9 @@ A Parte 03 é a [Parte 02](../parte-02) mais o que o diagrama novo pede: **atuad
                      │ socket
                     FOG ─gRPC─► Serviço de Anomalias ─socket─► Atuadores
                      │
-                     │ MQTT (publica)
+                     │ Kafka (publica)
                      ▼
-               Intermediário ─MQTT (assina)─► Ingestão ─► Persistência ◄─ API ◄─HTTP─ Dashboard
+               Intermediário ─Kafka (assina)─► Ingestão ─► Persistência ◄─ API ◄─HTTP─ Dashboard
 ```
 
 ## O que ficou mais simples que na Parte 02
@@ -37,7 +37,11 @@ A Parte 03 é a [Parte 02](../parte-02) mais o que o diagrama novo pede: **atuad
 
 ## Operação sem internet
 
-A legenda da Edge no diagrama diz "operação mesmo sem internet". Se a nuvem cair, talhões, gateways, FOG e atuadores continuam funcionando. O Intermediário guarda os eventos (assinatura persistente, QoS 1) e entrega tudo à Ingestão quando a nuvem volta. Isso foi testado: um alerta disparado com a nuvem fora chegou 2 s depois que ela voltou.
+A legenda da Edge no diagrama diz "operação mesmo sem internet". Se a nuvem cair, talhões, gateways, FOG e atuadores continuam funcionando. O Kafka guarda os eventos e lembra até onde a nuvem já leu (o offset do grupo de consumidores), então ela continua de onde parou quando volta. Isso foi testado: um alerta disparado com a nuvem fora chegou 1 s depois que ela voltou.
+
+## O que precisa no PC do Intermediário
+
+O Kafka roda num container do **Docker** (que já traz o Java), na máquina `m6`. Esse PC precisa ter o Docker e o usuário precisa poder usá-lo (`docker ps` funciona sem erro). Na primeira vez o `npm start` baixa a imagem `apache/kafka:4.3.2`; dá para adiantar com `docker pull apache/kafka:4.3.2`.
 
 ## Rodar em um computador
 
@@ -81,7 +85,7 @@ Com 6 ou 7 PCs, acrescente os IPs: o 6º PC fica com a FOG (`m6`) e o 7º com a 
 | 4300 | Serviço de Média (gRPC) |
 | 4400 | Serviço de Anomalias (gRPC) |
 | 4600 | Atuadores |
-| 1883 | Intermediário (MQTT, porta padrão do protocolo) |
+| 9092 | Intermediário (Kafka, porta padrão) |
 | 8080 | API e Dashboard (HTTP) |
 
 ## Arquivos novos em relação à Parte 02
@@ -89,8 +93,9 @@ Com 6 ou 7 PCs, acrescente os IPs: o 6º PC fica com a FOG (`m6`) e o 7º com a 
 | Arquivo | O que faz |
 |---|---|
 | [src/atuadores.ts](src/atuadores.ts) | Servidor socket dos atuadores; registra o que liga e desliga |
-| [src/intermediario.ts](src/intermediario.ts) | Broker MQTT (publish/subscribe) |
-| [src/ingestao.ts](src/ingestao.ts) | Assina os tópicos e grava os eventos |
+| [src/intermediario.ts](src/intermediario.ts) | Sobe o Kafka num container do Docker e cria os tópicos |
+| [src/kafka.ts](src/kafka.ts) | Cliente do Kafka (`kafkajs`) usado pela FOG e pela Ingestão |
+| [src/ingestao.ts](src/ingestao.ts) | Consumidor Kafka: assina os tópicos e grava os eventos |
 | [src/persistencia.ts](src/persistencia.ts) | Grava e lê o arquivo de eventos |
 | [src/api.ts](src/api.ts) | API HTTP e entrega do dashboard |
 | [dashboard/index.html](dashboard/index.html) | Dashboard Web |
