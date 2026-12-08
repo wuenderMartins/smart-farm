@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import * as net from "node:net";
 import * as readline from "node:readline";
 import { INTERMEDIARIO } from "./config";
 import { TOPICOS, criarCliente } from "./kafka";
@@ -53,7 +54,47 @@ async function criarTopicos(): Promise<void> {
   }
 }
 
-function iniciar(): void {
+// Ve se ja ha um Kafka respondendo na porta (por exemplo, iniciado como
+// root em outro terminal).
+function jaEstaNoAr(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host: INTERMEDIARIO.host, port: INTERMEDIARIO.porta });
+    socket.setTimeout(1500);
+    socket.on("connect", () => {
+      socket.end();
+      resolve(true);
+    });
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.on("error", () => resolve(false));
+  });
+}
+
+// Sem permissao no Docker (usuario fora do grupo "docker"), o caminho e
+// subir este componente como root, num terminal a parte.
+function semPermissaoNoDocker(): boolean {
+  try {
+    execFileSync("docker", ["ps"], { stdio: "pipe" });
+    return false;
+  } catch (erro) {
+    return /permission denied/i.test(String((erro as { stderr?: Buffer }).stderr ?? ""));
+  }
+}
+
+async function iniciar(): Promise<void> {
+  if (await jaEstaNoAr()) {
+    log(`o Kafka ja esta no ar em ${INTERMEDIARIO.host}:${INTERMEDIARIO.porta} (iniciado em outro terminal)`);
+    return;
+  }
+
+  if (semPermissaoNoDocker()) {
+    log("este usuario nao tem permissao para usar o Docker. Num terminal a parte, rode como root:");
+    log('  su -c "npm run intermediario"');
+    return;
+  }
+
   // Um container que tenha sobrado de uma execucao anterior e removido.
   docker(["rm", "-f", CONTAINER]);
 
@@ -101,4 +142,4 @@ function encerrar(): void {
 process.on("SIGINT", encerrar);
 process.on("SIGTERM", encerrar);
 
-iniciar();
+void iniciar();
