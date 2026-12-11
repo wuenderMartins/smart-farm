@@ -76,6 +76,28 @@ Com 6 ou 7 PCs, acrescente os IPs: o 6º PC fica com a FOG (`m6`) e o 7º com a 
 
 `npm run verificar` testa os 13 servidores. O dashboard fica em `http://IP_DA_NUVEM:8080`, inclusive no celular ligado à mesma rede.
 
+## Rodar em 9 PCs (um componente por PC)
+
+Com 9 IPs o `configurar` coloca cada componente num PC, na ordem das camadas:
+
+```bash
+npm run configurar -- IP_PC1 IP_PC2 IP_PC3 IP_PC4 IP_PC5 IP_PC6 IP_PC7 IP_PC8 IP_PC9
+```
+
+| PC | Comando | Camada | O que roda |
+|---|---|---|---|
+| PC 1 | `npm start -- m1` | Edge | Talhões (os 6 sensores) |
+| PC 2 | `npm start -- m2` | Edge | Gateways G1 e G2 |
+| PC 3 | `npm start -- m3` | Edge | micro-cálculo: Serviço de Média |
+| PC 4 | `npm start -- m4` | Fog | Servidor local: FOG |
+| PC 5 | `npm start -- m5` | Fog | micro-anomalias: Serviço de Anomalias |
+| PC 6 | `npm start -- m6` | Fog | Atuadores |
+| PC 7 | `npm start -- m7` | Fog | Intermediário (Kafka, precisa do Docker) |
+| PC 8 | `npm start -- m8` | Cloud | Ingestão, persistência e API |
+| PC 9 | navegador | Cloud | Dashboard em `http://IP_PC8:8080` |
+
+Ingestão e API ficam no mesmo PC porque a API lê o arquivo que a Ingestão grava. Os cenários (`G1-T01 seca`, `G2-T02 calor`...) são digitados no PC 1, onde estão todos os talhões.
+
 ## Portas
 
 | Porta | Quem |
