@@ -1,5 +1,5 @@
 import * as grpc from "@grpc/grpc-js";
-import { ATUADORES, SERVICO_ANOMALIAS, escutarEm } from "./config";
+import { ATUADORES, ATUADORES_EXTRA, SERVICO_ANOMALIAS, escutarEm } from "./config";
 import { ServicoAnomalias } from "./grpc";
 import { avaliar } from "./regras";
 import { pedir } from "./socket";
@@ -12,13 +12,26 @@ const log = criarLog("Servico de Anomalias");
 // atuadores estiverem fora do ar, a analise continua; so o acionamento
 // falha e tenta de novo na proxima analise.
 async function acionar(talhoes: MediaTalhao[], alertas: Alerta[]): Promise<void> {
-  for (const talhao of talhoes) {
-    const ligados = alertas.filter((a) => a.talhao === talhao.talhao).map((a) => a.atuador);
-    try {
-      await pedir(ATUADORES, { tipo: "ACIONAR", talhao: talhao.talhao, ligados });
-    } catch (erro) {
-      log(`atuadores indisponiveis: ${(erro as Error).message}`);
-      return;
+  // Os atuadores listados no "atuadoresExtra" vao para o segundo servico;
+  // o resto continua indo para os atuadores principais.
+  const doExtra = (atuador: string) => ATUADORES_EXTRA?.atuadores.includes(atuador) ?? false;
+  const destinos = [
+    { servico: ATUADORES, nome: "atuadores", filtro: (a: string) => !doExtra(a) },
+    ...(ATUADORES_EXTRA ? [{ servico: ATUADORES_EXTRA, nome: "atuadores extra", filtro: doExtra }] : []),
+  ];
+
+  for (const destino of destinos) {
+    for (const talhao of talhoes) {
+      const ligados = alertas
+        .filter((a) => a.talhao === talhao.talhao)
+        .map((a) => a.atuador)
+        .filter(destino.filtro);
+      try {
+        await pedir(destino.servico, { tipo: "ACIONAR", talhao: talhao.talhao, ligados });
+      } catch (erro) {
+        log(`${destino.nome} indisponiveis: ${(erro as Error).message}`);
+        break;
+      }
     }
   }
 }

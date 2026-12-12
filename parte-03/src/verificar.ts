@@ -2,6 +2,7 @@ import * as net from "node:net";
 import {
   ARQUIVO_REDE,
   ATUADORES,
+  ATUADORES_EXTRA,
   INTERMEDIARIO,
   NUVEM,
   Endereco,
@@ -28,6 +29,7 @@ const ALVOS: Alvo[] = [
   { nome: "Servico de Media", ...SERVICO_MEDIA },
   { nome: "Servico de Anomalias", ...SERVICO_ANOMALIAS },
   { nome: "Atuadores", ...ATUADORES },
+  ...(ATUADORES_EXTRA ? [{ nome: "Atuadores extra", ...ATUADORES_EXTRA }] : []),
   { nome: "Intermediario (Kafka)", ...INTERMEDIARIO },
   { nome: "API e dashboard", maquina: NUVEM.maquina, host: NUVEM.host, porta: NUVEM.portaApi },
 ];

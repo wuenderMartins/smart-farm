@@ -1,9 +1,17 @@
 import * as net from "node:net";
-import { ATUADORES, escutarEm } from "./config";
+import { ATUADORES, ATUADORES_EXTRA, escutarEm } from "./config";
 import { aoReceber, enviar } from "./socket";
 import { criarLog } from "./util";
 
-const log = criarLog("Atuadores");
+// "npm start" passa o argumento "extra" para o segundo servico de
+// atuadores; o codigo e o mesmo, so muda a maquina e a porta.
+const EXTRA = process.argv[2] === "extra";
+if (EXTRA && !ATUADORES_EXTRA) {
+  console.error('Falta a secao "atuadoresExtra" no rede.json.');
+  process.exit(1);
+}
+const SERVICO = EXTRA ? ATUADORES_EXTRA! : ATUADORES;
+const log = criarLog(EXTRA ? "Atuadores extra" : "Atuadores");
 
 // O que esta ligado em cada talhao. Ex.: "G1-T01" -> { "irrigacao" }.
 const ligados = new Map<string, Set<string>>();
@@ -36,10 +44,10 @@ const servidor = net.createServer((socket) => {
 });
 
 servidor.on("error", (erro) => {
-  log(`nao foi possivel abrir a porta ${ATUADORES.porta}: ${erro.message}`);
+  log(`nao foi possivel abrir a porta ${SERVICO.porta}: ${erro.message}`);
   process.exit(1);
 });
 
-servidor.listen(ATUADORES.porta, escutarEm(ATUADORES.maquina), () =>
-  log(`ouvindo na porta ${ATUADORES.porta}`)
+servidor.listen(SERVICO.porta, escutarEm(SERVICO.maquina), () =>
+  log(`ouvindo na porta ${SERVICO.porta}`)
 );

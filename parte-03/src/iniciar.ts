@@ -3,6 +3,7 @@ import * as path from "node:path";
 import * as readline from "node:readline";
 import {
   ATUADORES,
+  ATUADORES_EXTRA,
   FOG,
   GATEWAYS,
   INTERMEDIARIO,
@@ -30,6 +31,7 @@ const componente = (nome: string, arquivo: string, maquina: string, args: string
 const COMPONENTES: Componente[] = [
   componente("Intermediario", "intermediario.ts", INTERMEDIARIO.maquina),
   componente("Atuadores", "atuadores.ts", ATUADORES.maquina),
+  ...(ATUADORES_EXTRA ? [componente("Atuadores extra", "atuadores.ts", ATUADORES_EXTRA.maquina, ["extra"])] : []),
   componente("Servico de Media", "servico-media.ts", SERVICO_MEDIA.maquina),
   componente("Servico de Anomalias", "servico-anomalias.ts", SERVICO_ANOMALIAS.maquina),
   ...TALHOES.map((t) => componente(t.id, "talhao.ts", t.maquina, [t.id])),

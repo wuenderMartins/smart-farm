@@ -34,6 +34,7 @@ interface RedeJson {
   servicoAnomalias: { maquina: string; porta: number };
   fog: { maquina: string };
   atuadores: { maquina: string; porta: number };
+  atuadoresExtra?: { maquina: string; porta: number; atuadores: string[] };
   intermediario: { maquina: string; porta: number };
   nuvem: { maquina: string; portaApi: number };
 }
@@ -131,6 +132,16 @@ export const ATUADORES: ServicoInfo = {
   ...rede.atuadores,
   host: ipDa(rede.atuadores.maquina, "atuadores"),
 };
+
+// Atuadores extra (opcional): um segundo servico de atuadores, em outra
+// maquina ou outro terminal, que cuida so dos atuadores listados nele
+// (ex.: aquecimento). Sem a secao "atuadoresExtra" no rede.json, nao existe.
+export interface AtuadoresExtraInfo extends ServicoInfo {
+  atuadores: string[];
+}
+export const ATUADORES_EXTRA: AtuadoresExtraInfo | null = rede.atuadoresExtra
+  ? { ...rede.atuadoresExtra, host: ipDa(rede.atuadoresExtra.maquina, "atuadoresExtra") }
+  : null;
 
 // Intermediario: o Kafka (publish/subscribe). A FOG publica, a Nuvem assina.
 export const INTERMEDIARIO: ServicoInfo = {
